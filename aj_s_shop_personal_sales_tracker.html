@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AJ's Shop — Personal Sales Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            script: ['Great Vibes', 'cursive'],
+          },
+          colors: {
+            accent: 'var(--accent)',
+            'accent-hover': 'var(--accent-hover)',
+            'accent-soft': 'var(--accent-soft)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #a855f7;
+      --accent-hover: #9333ea;
+      --accent-soft: rgba(168, 85, 247, 0.16);
+      --bg-main: #070510;
+      --bg-sidebar: rgba(16, 12, 28, 0.58);
+      --bg-card: linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+      --bg-topbar: rgba(16, 12, 28, 0.62);
+      --border-color: rgba(255, 255, 255, 0.12);
+      --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+    }
+
+    html.light {
+      --bg-main: #eef2ff;
+      --bg-sidebar: rgba(255, 255, 255, 0.62);
+      --bg-card: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.48) 100%);
+      --bg-topbar: rgba(255, 255, 255, 0.68);
+      --border-color: rgba(255, 255, 255, 0.72);
+      --card-shadow: 0 10px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--accent-soft), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(139, 92, 246, 0.12), transparent 45%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .card-surface {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: var(--card-shadow);
+    }
+
+    .sidebar-surface {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    .topbar-surface {
+      background: var(--bg-topbar);
+      border-bottom: 1px solid var(--border-color);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    .nav-active {
+      background: linear-gradient(90deg, var(--accent-soft), transparent);
+      border-left: 3px solid var(--accent);
+      color: var(--accent);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent) 0%, #38bdf8 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 6px 20px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: all 0.2s ease;
+    }
+    .btn-accent:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 8px 24px var(--accent-soft), 0 0 22px rgba(56, 189, 248, 0.28);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+    .notif-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden antialiased">
+
+  <!-- Clean Top Utility Bar: Color Wheel + Dark/Light Mode only -->
+  <header class="topbar-surface sticky top-0 z-40 px-4 md:px-6 h-14 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg border border-white/10 hover:bg-white/5 text-sm" aria-label="Menu">☰</button>
+      <span class="font-script text-2xl sm:text-3xl text-accent leading-none truncate">AJ's Shop</span>
+      <span class="hidden sm:inline text-xs font-medium text-slate-400">Personal Sales Tracker</span>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Compact Color Wheel Popover -->
+      <div class="relative" id="colorPopoverWrapper">
+        <button onclick="toggleColorPopover(event)" title="Accent Color Wheel"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-white/10 hover:bg-white/5 transition">
+          <span class="w-4 h-4 rounded-full inline-block shrink-0"
+            style="background: conic-gradient(#a855f7, #ec4899, #f59e0b, #10b981, #06b6d4, #3b82f6, #f43f5e, #a855f7);"></span>
+          <span class="hidden sm:inline">Colors</span>
+        </button>
+        <div id="colorPopover" class="hidden absolute right-0 mt-2 w-52 p-3 rounded-2xl card-surface shadow-2xl border border-white/10 z-50">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Choose Accent Color</div>
+          <div id="colorSwatches" class="grid grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Dark / Light Mode Toggle -->
+      <button onclick="toggleThemeMode()" id="themeToggleBtn"
+        class="text-xs font-medium px-3 py-1.5 rounded-xl border border-white/10 hover:bg-white/5 transition flex items-center gap-1.5">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel" class="hidden sm:inline">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 min-h-0 relative">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar-surface w-56 lg:w-64 shrink-0 flex flex-col justify-between fixed md:static inset-y-0 left-0 z-30 transform -translate-x-full md:translate-x-0 transition-transform duration-200 pt-16 md:pt-0">
+      <div class="p-4 lg:p-5">
+        <nav class="space-y-1.5">
+          <button onclick="showView('dashboard')" id="nav-dashboard" class="nav-active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <span>📊 Dashboard</span>
+          </button>
+          <button onclick="showView('sales-log')" id="nav-sales-log" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 transition">
+            <span>🧾 Sales Log</span>
+            <span id="nav-sales-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10">38</span>
+          </button>
+          <button onclick="showView('products')" id="nav-products" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 transition">
+            <span>📦 Products</span>
+            <span id="nav-products-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10">41</span>
+          </button>
+          <button onclick="showView('renewals')" id="nav-renewals" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 transition">
+            <span>📅 Renewals</span>
+            <span id="nav-renewal-badge" class="hidden items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 notif-dot"></span>
+              <span id="nav-renewal-count">0</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 lg:p-5 border-t border-white/5">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full btn-accent flex items-center justify-center font-bold text-sm shadow shrink-0">AJ</div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold truncate">AJ's Shop</p>
+            <p class="text-[11px] text-slate-400 truncate">Direct Store · ₱0 Debt</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 w-full max-w-[1600px] mx-auto px-4 md:px-6 py-5 space-y-6">
+
+      <!-- ================= VIEW 1: DASHBOARD ================= -->
+      <section id="view-dashboard" class="space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">Personal Sales Dashboard</h1>
+            <p class="text-xs md:text-sm text-slate-400 mt-0.5">AJ Personal Stock · Net profit automatically deducts unit cost (puhunan)</p>
+          </div>
+          <button onclick="openAddSaleModal()" class="btn-accent text-xs font-semibold px-4 py-2.5 rounded-xl shadow">+ Add Sale</button>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div class="card-surface rounded-2xl p-4 md:p-5">
+            <p class="text-[11px] md:text-xs font-medium text-slate-400">Total Revenue</p>
+            <p id="kpi-revenue" class="text-xl md:text-2xl font-extrabold mt-1.5 tracking-tight">₱0.00</p>
+            <p id="kpi-orders-sub" class="text-[11px] text-slate-400 mt-1">0 personal orders</p>
+          </div>
+          <div class="card-surface rounded-2xl p-4 md:p-5">
+            <p class="text-[11px] md:text-xs font-medium text-slate-400">Net Profit (After Cost)</p>
+            <p id="kpi-profit" class="text-xl md:text-2xl font-extrabold mt-1.5 tracking-tight text-accent">₱0.00</p>
+            <p id="kpi-cost-sub" class="text-[11px] text-slate-400 mt-1">₱0.00 total cost deducted</p>
+          </div>
+          <div class="card-surface rounded-2xl p-4 md:p-5">
+            <p class="text-[11px] md:text-xs font-medium text-slate-400">Units Sold</p>
+            <p id="kpi-units" class="text-xl md:text-2xl font-extrabold mt-1.5 tracking-tight">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Total items delivered</p>
+          </div>
+          <div class="card-surface rounded-2xl p-4 md:p-5 cursor-pointer hover:border-rose-500/40 transition" onclick="showView('renewals')">
+            <p class="text-[11px] md:text-xs font-medium text-slate-400">Renewal Alerts</p>
+            <p id="kpi-renewals" class="text-xl md:text-2xl font-extrabold mt-1.5 tracking-tight text-rose-400">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Due or ≤ 3 days left</p>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card-surface rounded-2xl p-4 md:p-5 lg:col-span-2 flex flex-col">
+            <h3 class="text-sm font-semibold mb-3">Daily Revenue Trend (Dec 2026)</h3>
+            <div class="relative h-60 w-full flex-1">
+              <canvas id="revenueTrendChart"></canvas>
+            </div>
+          </div>
+          <div class="card-surface rounded-2xl p-4 md:p-5 flex flex-col">
+            <h3 class="text-sm font-semibold mb-3">Top Products by Revenue</h3>
+            <div class="relative h-60 w-full flex-1">
+              <canvas id="topProductsChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Sales Table (Zero Horizontal Scroll) -->
+        <div class="card-surface rounded-2xl p-4 md:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold">Recent Personal Orders</h3>
+            <button onclick="showView('sales-log')" class="text-xs font-semibold text-accent hover:underline">View All →</button>
+          </div>
+          <div class="w-full overflow-x-clip">
+            <table class="w-full table-auto text-left text-[11px] lg:text-xs">
+              <thead>
+                <tr class="text-slate-400 border-b border-white/5 uppercase tracking-wider text-[10px]">
+                  <th class="pb-2.5 pr-2">Date</th>
+                  <th class="pb-2.5 pr-2 hidden sm:table-cell">Order ID</th>
+                  <th class="pb-2.5 pr-2">Product</th>
+                  <th class="pb-2.5 pr-2 text-center">Qty</th>
+                  <th class="pb-2.5 text-right">Net Profit</th>
+                </tr>
+              </thead>
+              <tbody id="recent-sales-body" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2: SALES LOG ================= -->
+      <section id="view-sales-log" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">Sales Log</h1>
+            <p class="text-xs md:text-sm text-slate-400 mt-0.5">Order-by-order AJ Personal ledger (cost deducted automatically from Net Profit)</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input type="text" id="sales-search" oninput="renderSalesLog()" placeholder="Search order ID or product..."
+              class="text-xs px-3.5 py-2 rounded-xl card-surface focus:outline-none focus:ring-2 focus:ring-accent w-48 sm:w-60" />
+            <button onclick="openAddSaleModal()" class="btn-accent text-xs font-semibold px-4 py-2 rounded-xl shadow">+ Add Sale</button>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 md:p-5">
+          <div class="w-full overflow-x-clip">
+            <table class="w-full table-auto text-left text-[11px] lg:text-xs">
+              <thead>
+                <tr class="text-slate-400 border-b border-white/5 uppercase tracking-wider text-[10px]">
+                  <th class="pb-2.5 pr-2">Date</th>
+                  <th class="pb-2.5 pr-2">Order ID</th>
+                  <th class="pb-2.5 pr-2">Product</th>
+                  <th class="pb-2.5 pr-2 text-center">Qty</th>
+                  <th class="pb-2.5 pr-2">Paid</th>
+                  <th class="pb-2.5 pr-2">Net Profit</th>
+                  <th class="pb-2.5 pr-2 hidden sm:table-cell">Source</th>
+                  <th class="pb-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="sales-log-body" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3: PRODUCTS ================= -->
+      <section id="view-products" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">Product Catalog</h1>
+            <p class="text-xs md:text-sm text-slate-400 mt-0.5">41 AJ's Shop products · 10 stocks each by default · Inline price &amp; restock</p>
+          </div>
+          <button onclick="openProductModal()" class="btn-accent text-xs font-semibold px-4 py-2.5 rounded-xl shadow">+ Add Product</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input type="text" id="product-search" oninput="renderProducts()" placeholder="Search product or category..."
+            class="flex-1 min-w-[200px] text-xs px-3.5 py-2 rounded-xl card-surface focus:outline-none focus:ring-2 focus:ring-accent" />
+          <select id="category-filter" onchange="renderProducts()" class="text-xs px-3 py-2 rounded-xl card-surface focus:outline-none focus:ring-2 focus:ring-accent">
+            <option value="ALL">All Categories</option>
+            <option value="Streaming">Streaming</option>
+            <option value="AI Tools">AI Tools</option>
+            <option value="Productivity">Productivity</option>
+            <option value="CapCut VIP">CapCut VIP</option>
+            <option value="Game Credits">Game Credits</option>
+            <option value="Cloud">Cloud</option>
+          </select>
+        </div>
+
+        <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+      </section>
+
+      <!-- ================= VIEW 4: RENEWALS CALENDAR ================= -->
+      <section id="view-renewals" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">Renewal Calendar</h1>
+            <p class="text-xs md:text-sm text-slate-400 mt-0.5">Red-dot alerts for expired or expiring accounts (≤ 3 days) with notes &amp; highlights</p>
+          </div>
+          <button onclick="openRenewalModal()" class="btn-accent text-xs font-semibold px-4 py-2.5 rounded-xl shadow">+ Add Renewal</button>
+        </div>
+
+        <div id="renewal-alert-banner" class="hidden p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 notif-dot shrink-0"></span>
+          <span id="renewal-alert-text"></span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 card-surface rounded-2xl p-4 md:p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 id="calendar-month-label" class="text-base font-bold">December 2026</h2>
+              <div class="flex items-center gap-1.5">
+                <button onclick="changeMonth(-1)" class="px-2.5 py-1 rounded-lg border border-white/10 hover:bg-white/5 text-xs">◀</button>
+                <button onclick="jumpToToday()" class="px-2.5 py-1 rounded-lg border border-white/10 hover:bg-white/5 text-xs">Today</button>
+                <button onclick="changeMonth(1)" class="px-2.5 py-1 rounded-lg border border-white/10 hover:bg-white/5 text-xs">▶</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="card-surface rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 id="selected-day-title" class="text-sm font-bold">2026-12-01</h3>
+                <button onclick="openRenewalModal(selectedDateStr)" class="text-xs text-accent font-semibold hover:underline">+ Add here</button>
+              </div>
+              <div id="selected-day-list" class="space-y-2 text-xs"></div>
+            </div>
+            <div class="card-surface rounded-2xl p-4 space-y-2.5">
+              <h3 class="text-sm font-bold">All Scheduled Renewals</h3>
+              <div id="all-renewals-list" class="space-y-2 text-xs max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODAL: ADD SALE ================= -->
+  <div id="addSaleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="card-surface w-full max-w-md rounded-2xl p-5 md:p-6 shadow-2xl border border-white/10">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Record Personal Sale</h3>
+        <button onclick="closeAddSaleModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <form id="addSaleForm" onsubmit="handleSaveSale(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Product</label>
+          <select id="sale-product" onchange="onSaleProductChange()" class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Quantity</label>
+            <input type="number" id="sale-qty" min="1" value="1" oninput="updateSaleTotalPreview()" required class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Unit Price (₱)</label>
+            <input type="number" id="sale-price" min="0" step="0.01" oninput="updateSaleTotalPreview()" required class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Unit Cost / Puhunan (₱) <span class="opacity-60">(Optional — e.g. 59)</span></label>
+          <input type="number" id="sale-cost" min="0" step="0.01" value="0" oninput="updateSaleTotalPreview()" class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Buyer Name (Optional)</label>
+            <input type="text" id="sale-buyer" placeholder="e.g. AL" class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Renewal Date (Optional)</label>
+            <input type="date" id="sale-renewal" class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent" />
+          </div>
+        </div>
+        <div class="px-3.5 py-2.5 rounded-xl bg-accent-soft border border-white/5 text-xs space-y-0.5">
+          <div class="font-medium text-slate-300">Buyer Paid: <span id="sale-total-preview" class="font-bold text-white">₱0.00</span></div>
+          <div class="font-medium text-slate-300">Net Profit (After Cost): <span id="sale-profit-preview" class="font-bold text-accent">₱0.00</span></div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input type="checkbox" id="sale-deduct-stock" checked class="rounded accent-purple-500" />
+          <span>Auto-deduct stock from inventory</span>
+        </label>
+        <button type="submit" class="w-full btn-accent text-xs font-semibold py-2.5 rounded-xl shadow">+ Save Sale</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD PRODUCT ================= -->
+  <div id="productModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="card-surface w-full max-w-md rounded-2xl p-5 md:p-6 shadow-2xl border border-white/10">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Add New Product</h3>
+        <button onclick="closeProductModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <form id="productForm" onsubmit="handleSaveProduct(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Product Name</label>
+          <input type="text" id="prod-name" required placeholder="e.g. CapCut Pro Solo" class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Category</label>
+            <select id="prod-category" class="w-full text-xs px-2 py-2.5 rounded-xl bg-black/25 border border-white/10">
+              <option>Streaming</option>
+              <option>AI Tools</option>
+              <option>Productivity</option>
+              <option>CapCut VIP</option>
+              <option>Game Credits</option>
+              <option>Cloud</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Price (₱)</label>
+            <input type="number" id="prod-price" min="0" step="0.01" value="99" required class="w-full text-xs px-2.5 py-2.5 rounded-xl bg-black/25 border border-white/10" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Stock</label>
+            <input type="number" id="prod-stock" min="0" value="10" required class="w-full text-xs px-2.5 py-2.5 rounded-xl bg-black/25 border border-white/10" />
+          </div>
+        </div>
+        <button type="submit" class="w-full btn-accent text-xs font-semibold py-2.5 rounded-xl shadow">+ Save Product</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD RENEWAL ================= -->
+  <div id="renewalModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="card-surface w-full max-w-md rounded-2xl p-5 md:p-6 shadow-2xl border border-white/10">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Add Renewal Reminder</h3>
+        <button onclick="closeRenewalModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <form id="renewalForm" onsubmit="handleSaveRenewal(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Buyer / Name</label>
+            <input type="text" id="ren-buyer" required placeholder="e.g. AL" class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Due Date</label>
+            <input type="date" id="ren-date" required class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Account / Plan</label>
+            <input type="text" id="ren-plan" required placeholder="e.g. Netflix Solo" class="w-full text-xs px-3 py-2.5 rounded-xl bg-black/25 border border-white/10" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Highlight</label>
+            <select id="ren-color" class="w-full text-xs px-2.5 py-2.5 rounded-xl bg-black/25 border border-white/10">
+              <option value="rose">🔴 Urgent / Due</option>
+              <option value="amber">🟡 Expiring Soon</option>
+              <option value="sky">🔵 Follow Up</option>
+              <option value="emerald">🟢 Confirmed</option>
+              <option value="violet">🟣 VIP</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Notes</label>
+          <textarea id="ren-notes" rows="2" placeholder="e.g. Message on Messenger" class="w-full text-xs px-3 py-2 rounded-xl bg-black/25 border border-white/10"></textarea>
+        </div>
+        <button type="submit" class="w-full btn-accent text-xs font-semibold py-2.5 rounded-xl shadow">+ Save Renewal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOM CONFIRM / MESSAGE BOX ================= -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="card-surface w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-white/10 text-center space-y-4">
+      <p id="confirmMessage" class="text-sm font-medium"></p>
+      <div class="flex items-center justify-center gap-2.5">
+        <button onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl text-xs font-medium border border-white/10 hover:bg-white/5">Cancel</button>
+        <button onclick="closeConfirmModal(true)" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ACCENT_THEMES = [
+      { id: 'purple', name: 'Purple', hex: '#a855f7', hover: '#9333ea', soft: 'rgba(168,85,247,0.16)' },
+      { id: 'pink', name: 'Pink', hex: '#ec4899', hover: '#db2777', soft: 'rgba(236,72,153,0.16)' },
+      { id: 'gold', name: 'Gold', hex: '#f59e0b', hover: '#d97706', soft: 'rgba(245,158,11,0.16)' },
+      { id: 'cyan', name: 'Cyan', hex: '#06b6d4', hover: '#0891b2', soft: 'rgba(6,182,212,0.16)' },
+      { id: 'rose', name: 'Rose', hex: '#f43f5e', hover: '#e11d48', soft: 'rgba(244,63,94,0.16)' },
+      { id: 'emerald', name: 'Emerald', hex: '#10b981', hover: '#059669', soft: 'rgba(16,185,129,0.16)' },
+      { id: 'orange', name: 'Orange', hex: '#f97316', hover: '#ea580c', soft: 'rgba(249,115,22,0.16)' },
+      { id: 'blue', name: 'Blue', hex: '#3b82f6', hover: '#2563eb', soft: 'rgba(59,130,246,0.16)' },
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', name: 'Netflix Premium 4K UHD (1 Month Shared Profile)', category: 'Streaming', price: 99, stock: 10 },
+      { id: 'p2', name: 'Prime Video (1 Month Private Profile)', category: 'Streaming', price: 89, stock: 10 },
+      { id: 'p3', name: 'Disney+ Premium (1 Month Solo Profile)', category: 'Streaming', price: 175, stock: 10 },
+      { id: 'p4', name: 'Spotify Premium (1 Month Solo Account)', category: 'Streaming', price: 99, stock: 10 },
+      { id: 'p5', name: 'YouTube Premium (1 Month Individual / Family)', category: 'Streaming', price: 149, stock: 10 },
+      { id: 'p6', name: 'ChatGPT Go Shared', category: 'AI Tools', price: 180, stock: 10 },
+      { id: 'p7', name: 'Claude Pro (Opus & Sonnet 3.5 Access)', category: 'AI Tools', price: 199, stock: 10 },
+      { id: 'p8', name: 'Canva Pro (1 Year VIP Access) Monthly invite', category: 'Productivity', price: 199, stock: 10 },
+      { id: 'p9', name: 'Prime Shared', category: 'Streaming', price: 59, stock: 10 },
+      { id: 'p10', name: 'YouTube invite', category: 'Streaming', price: 45, stock: 10 },
+      { id: 'p11', name: 'Canva Invite 1Month', category: 'Streaming', price: 40, stock: 10 },
+      { id: 'p12', name: 'Capcut Solo account 1Month', category: 'CapCut VIP', price: 190, stock: 10 },
+      { id: 'p13', name: 'Drama Box', category: 'Streaming', price: 165, stock: 10 },
+      { id: 'p14', name: 'Chat Gpt Plus Shared', category: 'AI Tools', price: 290, stock: 10 },
+      { id: 'p15', name: 'Netflix Solo Profile', category: 'Streaming', price: 165, stock: 10 },
+      { id: 'p16', name: 'Capcut 1Month Shared', category: 'Productivity', price: 90, stock: 10 },
+      { id: 'p17', name: 'Super Grok 1Month', category: 'AI Tools', price: 1250, stock: 10 },
+      { id: 'p18', name: 'Canva Pro 1months', category: 'Productivity', price: 40, stock: 10 },
+      { id: 'p19', name: 'Canva Pro Invite 3months', category: 'Productivity', price: 70, stock: 10 },
+      { id: 'p20', name: 'Canva Pro 6Month', category: 'Productivity', price: 99, stock: 10 },
+      { id: 'p21', name: 'Capcut 7Days Shared', category: 'Productivity', price: 69, stock: 10 },
+      { id: 'p22', name: 'Claude Solo Account 18days', category: 'AI Tools', price: 950, stock: 10 },
+      { id: 'p23', name: 'Artist.io', category: 'AI Tools', price: 600, stock: 10 },
+      { id: 'p24', name: 'Disney Plus', category: 'Streaming', price: 99, stock: 10 },
+      { id: 'p25', name: 'Prime Solo Account', category: 'Streaming', price: 149, stock: 10 },
+      { id: 'p26', name: 'Claude Pro 1month Solo account', category: 'AI Tools', price: 1100, stock: 10 },
+      { id: 'p27', name: 'Canva Pro 2Month', category: 'Productivity', price: 50, stock: 10 },
+      { id: 'p28', name: 'Lightroom 1Year but 3Months warranty', category: 'Productivity', price: 399, stock: 10 },
+      { id: 'p29', name: 'Alight motion 1Year 6months Warranty', category: 'Productivity', price: 399, stock: 10 },
+      { id: 'p30', name: 'Adobe Express 1Year 1months Warranty', category: 'Productivity', price: 399, stock: 10 },
+      { id: 'p31', name: 'Capcut For Pc via Qr code', category: 'CapCut VIP', price: 179, stock: 10 },
+      { id: 'p32', name: 'Prime solo Account 3Month!!', category: 'Streaming', price: 399, stock: 10 },
+      { id: 'p33', name: 'Canva Via invite EDU 3Month', category: 'Productivity', price: 75, stock: 10 },
+      { id: 'p34', name: 'Canva Via invite EDU 5Month', category: 'Productivity', price: 99, stock: 10 },
+      { id: 'p35', name: 'Canva Via invite EDU 10Month', category: 'Productivity', price: 150, stock: 10 },
+      { id: 'p36', name: 'Canva Via invite EDU 12Month', category: 'Productivity', price: 199, stock: 10 },
+      { id: 'p37', name: 'Crunchyroll Mega Fan (1 Month)', category: 'Streaming', price: 280, stock: 10 },
+      { id: 'p38', name: 'Mobile Legends: Starligth Member', category: 'Game Credits', price: 195, stock: 10 },
+      { id: 'p39', name: 'Roblox 100 Robux Via Plus', category: 'Game Credits', price: 65, stock: 10 },
+      { id: 'p40', name: 'Genshin Impact: Blessing of the Welkin Moon', category: 'Game Credits', price: 265, stock: 10 },
+      { id: 'p41', name: 'ICloud', category: 'Cloud', price: 0, stock: 10 },
+    ];
+
+    const DEFAULT_SALES = [
+      { id: 'AJ-153972', date: '2026-12-22', time: '12:29 AM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-824647', date: '2026-12-20', time: '10:25 PM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-987054', date: '2026-12-20', time: '3:11 PM', product: 'Netflix Premium 4K UHD (1 Month Shared Profile)', qty: 1, paid: 99, cost: 0 },
+      { id: 'AJ-781457', date: '2026-12-19', time: '12:55 PM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-960329', date: '2026-12-19', time: '12:54 PM', product: 'Chat Gpt Plus Shared', qty: 1, paid: 290, cost: 0 },
+      { id: 'AJ-817614', date: '2026-12-19', time: '12:24 PM', product: 'Chat Gpt Plus Shared', qty: 1, paid: 290, cost: 0 },
+      { id: 'AJ-796597', date: '2026-12-19', time: '12:24 PM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-736789', date: '2026-12-18', time: '11:51 PM', product: 'Capcut Solo account 1Month', qty: 2, paid: 380, cost: 0 },
+      { id: 'AJ-817221', date: '2026-12-18', time: '11:51 PM', product: 'Netflix Premium 4K UHD (1 Month Shared Profile)', qty: 1, paid: 99, cost: 0 },
+      { id: 'AJ-614114', date: '2026-12-18', time: '11:50 PM', product: 'Netflix Solo Profile', qty: 1, paid: 165, cost: 0 },
+      { id: 'AJ-713002', date: '2026-12-18', time: '11:50 PM', product: 'CapCut Pro (7 Days Pass Solo)', qty: 1, paid: 89, cost: 0 },
+      { id: 'AJ-480045', date: '2026-12-18', time: '11:23 AM', product: 'Mobile Legends: Starligth Member', qty: 1, paid: 195, cost: 0 },
+      { id: 'AJ-709832', date: '2026-12-17', time: '8:49 PM', product: 'Capcut For Pc via Qr code', qty: 1, paid: 179, cost: 0 },
+      { id: 'AJ-250161', date: '2026-12-17', time: '7:54 PM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-599438', date: '2026-12-17', time: '2:29 PM', product: 'Netflix Solo Profile', qty: 1, paid: 165, cost: 0 },
+      { id: 'AJ-650834', date: '2026-12-16', time: '9:29 AM', product: 'Capcut Solo account 1Month', qty: 3, paid: 570, cost: 0 },
+      { id: 'AJ-291485', date: '2026-12-14', time: '4:26 PM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-665305', date: '2026-12-14', time: '4:25 PM', product: 'Capcut 1Month Shared', qty: 3, paid: 270, cost: 0 },
+      { id: 'AJ-991187', date: '2026-12-14', time: '4:23 PM', product: 'Chat Gpt Plus Shared', qty: 1, paid: 290, cost: 0 },
+      { id: 'AJ-407682', date: '2026-12-12', time: '8:27 PM', product: 'Netflix Premium 4K UHD (1 Month Shared Profile)', qty: 1, paid: 99, cost: 0 },
+      { id: 'AJ-619452', date: '2026-12-11', time: '5:39 PM', product: 'Capcut 1Month Shared', qty: 1, paid: 90, cost: 0 },
+      { id: 'AJ-899873', date: '2026-12-11', time: '11:40 AM', product: 'Capcut 1Month Shared', qty: 1, paid: 90, cost: 0 },
+      { id: 'AJ-341673', date: '2026-12-10', time: '3:08 PM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-431184', date: '2026-12-09', time: '7:28 PM', product: 'CapCut Pro (7 Days Pass Solo)', qty: 1, paid: 89, cost: 0 },
+      { id: 'AJ-792013', date: '2026-12-09', time: '12:32 PM', product: 'Capcut 1Month Shared', qty: 1, paid: 90, cost: 0 },
+      { id: 'AJ-365350', date: '2026-12-09', time: '11:45 AM', product: 'CapCut Pro (7 Days Pass Solo)', qty: 1, paid: 89, cost: 0 },
+      { id: 'AJ-359942', date: '2026-12-09', time: '6:55 AM', product: 'Netflix Premium 4K UHD (1 Month Shared Profile)', qty: 1, paid: 99, cost: 0 },
+      { id: 'AJ-702556', date: '2026-12-09', time: '6:54 AM', product: 'Capcut 1Month Shared', qty: 1, paid: 90, cost: 0 },
+      { id: 'AJ-421967', date: '2026-12-08', time: '6:34 PM', product: 'Netflix Premium 4K UHD (1 Month Shared Profile)', qty: 1, paid: 99, cost: 0 },
+      { id: 'AJ-397841', date: '2026-12-08', time: '11:23 AM', product: 'Capcut 1Month Shared', qty: 1, paid: 90, cost: 0 },
+      { id: 'AJ-358923', date: '2026-12-07', time: '8:48 PM', product: 'Capcut 1Month Shared', qty: 1, paid: 90, cost: 0 },
+      { id: 'AJ-611377', date: '2026-12-07', time: '8:48 PM', product: 'Capcut Solo account 1Month', qty: 1, paid: 190, cost: 0 },
+      { id: 'AJ-655148', date: '2026-12-07', time: '3:48 PM', product: 'ChatGPT Go Shared', qty: 1, paid: 180, cost: 0 },
+      { id: 'AJ-151236', date: '2026-12-07', time: '10:35 AM', product: 'Claude Pro Shared', qty: 1, paid: 350, cost: 0 },
+      { id: 'AJ-443728', date: '2026-12-06', time: '7:52 PM', product: 'Claude Pro Shared', qty: 1, paid: 350, cost: 0 },
+      { id: 'AJ-292261', date: '2026-12-06', time: '7:51 PM', product: 'Claude Pro Shared', qty: 1, paid: 350, cost: 0 },
+      { id: 'AJ-622911', date: '2026-12-06', time: '7:49 PM', product: 'Capcut 1Month Shared', qty: 1, paid: 90, cost: 0 },
+      { id: 'AJ-311887', date: '2026-12-06', time: '7:46 PM', product: 'CapCut Pro (7 Days Pass Solo)', qty: 1, paid: 89, cost: 0 },
+    ];
+
+    const DEFAULT_RENEWALS = [
+      { id: 'r1', buyer: 'AL', date: '2026-12-01', plan: 'Account Renewal', color: 'rose', notes: 'Need to renew — Dec 1 due date' },
+      { id: 'r2', buyer: 'Buyer #2', date: '2026-12-24', plan: 'Capcut Solo 1Month', color: 'amber', notes: 'Expiring soon — send reminder' },
+    ];
+
+    const KEYS = {
+      products: 'ajs_shop_products_v4',
+      sales: 'ajs_shop_sales_v4',
+      renewals: 'ajs_shop_renewals_v4',
+      accent: 'ajs_shop_accent_v4',
+      mode: 'ajs_shop_mode_v4',
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      localStorage.setItem(key, JSON.stringify(fallback));
+      return JSON.parse(JSON.stringify(fallback));
+    }
+
+    let products = loadJSON(KEYS.products, DEFAULT_PRODUCTS);
+    let sales = loadJSON(KEYS.sales, DEFAULT_SALES);
+    let renewals = loadJSON(KEYS.renewals, DEFAULT_RENEWALS);
+    let calYear = 2026, calMonth = 11, selectedDateStr = '2026-12-01';
+    let revenueChart = null, topProductsChart = null;
+    let confirmCallback = null;
+
+    function getBrandBadge(name) {
+      const n = (name || '').toLowerCase();
+      if (n.includes('netflix')) return `<span class="w-7 h-7 rounded-lg bg-[#141414] border border-red-500/30 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-4 h-4"><path d="M7 4h3v16H7V4zm7 0h3v16h-3V4z" fill="#b91c1c"/><path d="M7 4h3l7 16h-3L7 4z" fill="#ef4444"/></svg></span>`;
+      if (n.includes('capcut')) return `<span class="w-7 h-7 rounded-lg bg-white text-black border border-slate-300 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"><path d="M4 8l16 8M20 8L4 16M5 6h5a2 2 0 0 1 2 2M5 18h5a2 2 0 0 0 2-2"/></svg></span>`;
+      if (n.includes('canva')) return `<span class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400 to-violet-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0 italic">C</span>`;
+      if (n.includes('spotify')) return `<span class="w-7 h-7 rounded-lg bg-[#1DB954] text-black flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"><path d="M6 10c4-1.5 8-1.5 12 0M7 13.5c3.5-1 7-1 10 0M8.5 17c2.5-.7 4.5-.7 7 0"/></svg></span>`;
+      if (n.includes('youtube')) return `<span class="w-7 h-7 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>`;
+      if (n.includes('disney')) return `<span class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-900 to-indigo-700 text-white font-bold text-[10px] flex items-center justify-center shrink-0">D+</span>`;
+      if (n.includes('prime')) return `<span class="w-7 h-7 rounded-lg bg-[#00A8E1] text-white font-bold text-[9px] flex items-center justify-center shrink-0">P</span>`;
+      if (n.includes('chatgpt') || n.includes('chat gpt')) return `<span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>`;
+      if (n.includes('claude')) return `<span class="w-7 h-7 rounded-lg bg-orange-500 text-white font-bold text-[11px] flex items-center justify-center shrink-0">✦</span>`;
+      if (n.includes('crunchyroll')) return `<span class="w-7 h-7 rounded-lg bg-orange-500 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">CR</span>`;
+      if (n.includes('mobile legends')) return `<span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[10px] flex items-center justify-center shrink-0">ML</span>`;
+      if (n.includes('roblox')) return `<span class="w-7 h-7 rounded-lg bg-slate-800 border border-white/20 text-white flex items-center justify-center shrink-0"><span class="w-3 h-3 border-2 border-white rotate-12 inline-block"></span></span>`;
+      if (n.includes('genshin')) return `<span class="w-7 h-7 rounded-lg bg-indigo-500 text-white font-bold text-[11px] flex items-center justify-center shrink-0">☾</span>`;
+      if (n.includes('lightroom')) return `<span class="w-7 h-7 rounded-lg bg-[#001E36] border border-[#31A8FF]/50 text-[#31A8FF] font-bold text-[10px] flex items-center justify-center shrink-0">Lr</span>`;
+      if (n.includes('alight')) return `<span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-bold text-[10px] flex items-center justify-center shrink-0">AM</span>`;
+      if (n.includes('adobe')) return `<span class="w-7 h-7 rounded-lg bg-red-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">Ae</span>`;
+      if (n.includes('grok')) return `<span class="w-7 h-7 rounded-lg bg-slate-900 border border-white/20 text-white font-bold text-[11px] flex items-center justify-center shrink-0">G</span>`;
+      if (n.includes('drama')) return `<span class="w-7 h-7 rounded-lg bg-rose-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">DB</span>`;
+      if (n.includes('artist')) return `<span class="w-7 h-7 rounded-lg bg-fuchsia-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">A</span>`;
+      if (n.includes('icloud')) return `<span class="w-7 h-7 rounded-lg bg-sky-500 text-white flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor"><path d="M6.5 18h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.1 3.5 3.5 0 0 0 6.5 18z"/></svg></span>`;
+      return `<span class="w-7 h-7 rounded-lg bg-accent-soft text-accent font-bold text-[10px] flex items-center justify-center shrink-0">AJ</span>`;
+    }
+
+    function formatPHP(val) {
+      return '₱' + Number(val || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderColorSwatches() {
+      const current = localStorage.getItem(KEYS.accent) || 'purple';
+      document.getElementById('colorSwatches').innerHTML = ACCENT_THEMES.map(t => `
+        <button onclick="setAccentTheme('${t.id}')" title="${t.name}"
+          class="w-9 h-9 rounded-xl border transition ${current === t.id ? 'border-white scale-105 ring-2 ring-white/40' : 'border-transparent hover:scale-105'}"
+          style="background:${t.hex}"></button>
+      `).join('');
+    }
+
+    function setAccentTheme(id) {
+      const t = ACCENT_THEMES.find(x => x.id === id) || ACCENT_THEMES[0];
+      document.documentElement.style.setProperty('--accent', t.hex);
+      document.documentElement.style.setProperty('--accent-hover', t.hover);
+      document.documentElement.style.setProperty('--accent-soft', t.soft);
+      localStorage.setItem(KEYS.accent, t.id);
+      renderColorSwatches();
+      document.getElementById('colorPopover').classList.add('hidden');
+      renderCharts();
+    }
+
+    function toggleColorPopover(e) {
+      e.stopPropagation();
+      document.getElementById('colorPopover').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const w = document.getElementById('colorPopoverWrapper');
+      if (w && !w.contains(e.target)) document.getElementById('colorPopover').classList.add('hidden');
+    });
+
+    function toggleThemeMode() {
+      const html = document.documentElement;
+      const isLight = html.classList.contains('light');
+      html.classList.toggle('light', !isLight);
+      html.classList.toggle('dark', isLight);
+      localStorage.setItem(KEYS.mode, isLight ? 'dark' : 'light');
+      document.getElementById('themeIcon').textContent = isLight ? '🌙' : '☀️';
+      document.getElementById('themeLabel').textContent = isLight ? 'Dark' : 'Light';
+      renderCharts();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.toggle('hidden');
+    }
+
+    function showView(viewId) {
+      ['dashboard', 'sales-log', 'products', 'renewals'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== viewId);
+        const btn = document.getElementById('nav-' + v);
+        btn.classList.toggle('nav-active', v === viewId);
+        btn.classList.toggle('text-slate-400', v !== viewId);
+      });
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+      if (viewId === 'dashboard') renderCharts();
+    }
+
+    function getDueRenewals() {
+      const today = new Date('2026-12-23T00:00:00');
+      return renewals.filter(r => {
+        const diff = Math.ceil((new Date(r.date + 'T00:00:00') - today) / 86400000);
+        return diff <= 3;
+      });
+    }
+
+    function renderKPIs() {
+      let totalRevenue = 0, totalCost = 0, totalUnits = 0;
+      sales.forEach(s => {
+        totalRevenue += Number(s.paid) || 0;
+        totalCost += Number(s.cost) || 0;
+        totalUnits += Number(s.qty) || 0;
+      });
+      const netProfit = totalRevenue - totalCost;
+      const due = getDueRenewals();
+
+      document.getElementById('kpi-revenue').textContent = formatPHP(totalRevenue);
+      document.getElementById('kpi-orders-sub').textContent = `${sales.length} personal orders`;
+      document.getElementById('kpi-profit').textContent = formatPHP(netProfit);
+      document.getElementById('kpi-cost-sub').textContent = `${formatPHP(totalCost)} total cost deducted`;
+      document.getElementById('kpi-units').textContent = totalUnits;
+      document.getElementById('kpi-renewals').textContent = due.length;
+
+      document.getElementById('nav-sales-count').textContent = sales.length;
+      document.getElementById('nav-products-count').textContent = products.length;
+
+      const badge = document.getElementById('nav-renewal-badge');
+      document.getElementById('nav-renewal-count').textContent = due.length;
+      badge.classList.toggle('hidden', due.length === 0);
+      badge.classList.toggle('flex', due.length > 0);
+
+      const banner = document.getElementById('renewal-alert-banner');
+      if (due.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('renewal-alert-text').textContent =
+          `${due.length} account(s) need attention: ${due.map(r => `${r.buyer} (${r.date})`).join(', ')}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderCharts() {
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a855f7';
+      const isLight = document.documentElement.classList.contains('light');
+      const tickColor = isLight ? '#475569' : '#94a3b8';
+      const gridColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+
+      const byDay = {};
+      sales.forEach(s => {
+        const k = s.date.slice(5);
+        byDay[k] = (byDay[k] || 0) + (Number(s.paid) || 0);
+      });
+      const days = Object.keys(byDay).sort();
+
+      if (revenueChart) revenueChart.destroy();
+      revenueChart = new Chart(document.getElementById('revenueTrendChart'), {
+        type: 'line',
+        data: {
+          labels: days,
+          datasets: [{
+            label: 'Revenue (₱)',
+            data: days.map(d => byDay[d]),
+            borderColor: accent,
+            backgroundColor: accent + '26',
+            fill: true,
+            tension: 0.35,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+          }
+        }
+      });
+
+      const byProd = {};
+      sales.forEach(s => {
+        const short = (s.product || '').split('(')[0].trim().slice(0, 18);
+        byProd[short] = (byProd[short] || 0) + (Number(s.paid) || 0);
+      });
+      const top = Object.entries(byProd).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+      if (topProductsChart) topProductsChart.destroy();
+      topProductsChart = new Chart(document.getElementById('topProductsChart'), {
+        type: 'doughnut',
+        data: {
+          labels: top.map(x => x[0]),
+          datasets: [{
+            data: top.map(x => x[1]),
+            backgroundColor: [accent, '#10b981', '#f59e0b', '#06b6d4', '#ec4899'],
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: { legend: { position: 'bottom', labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } } }
+        }
+      });
+    }
+
+    function renderRecentSales() {
+      document.getElementById('recent-sales-body').innerHTML = sales.slice(0, 8).map(s => {
+        const paid = Number(s.paid) || 0;
+        const cost = Number(s.cost) || 0;
+        const net = paid - cost;
+        return `
+          <tr class="hover:bg-white/[0.02] transition">
+            <td class="py-2.5 pr-2 text-slate-400 whitespace-nowrap">${s.date.slice(5)}</td>
+            <td class="py-2.5 pr-2 hidden sm:table-cell font-mono text-[10px] text-slate-400">${s.id}</td>
+            <td class="py-2.5 pr-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getBrandBadge(s.product)}
+                <span class="font-medium break-words leading-tight">${s.product}</span>
+              </div>
+            </td>
+            <td class="py-2.5 pr-2 text-center font-semibold">x${s.qty}</td>
+            <td class="py-2.5 text-right font-bold text-accent whitespace-nowrap">+${formatPHP(net)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSalesLog() {
+      const q = (document.getElementById('sales-search').value || '').toLowerCase();
+      const filtered = sales.filter(s =>
+        s.id.toLowerCase().includes(q) || s.product.toLowerCase().includes(q) || s.date.includes(q)
+      );
+      document.getElementById('sales-log-body').innerHTML = filtered.map(s => {
+        const paid = Number(s.paid) || 0;
+        const cost = Number(s.cost) || 0;
+        const net = paid - cost;
+        return `
+          <tr class="hover:bg-white/[0.02] transition">
+            <td class="py-3 pr-2 text-slate-400 whitespace-nowrap">${s.date.slice(5)}<br><span class="text-[9px] opacity-75">${s.time || ''}</span></td>
+            <td class="py-3 pr-2 font-mono text-[10px] text-slate-400 whitespace-nowrap">${s.id}</td>
+            <td class="py-3 pr-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getBrandBadge(s.product)}
+                <span class="font-medium break-words leading-tight">${s.product}</span>
+              </div>
+            </td>
+            <td class="py-3 pr-2 text-center font-semibold">x${s.qty}</td>
+            <td class="py-3 pr-2 font-semibold whitespace-nowrap">${formatPHP(paid)}</td>
+            <td class="py-3 pr-2 font-bold text-accent whitespace-nowrap">+${formatPHP(net)}${cost > 0 ? `<br><span class="text-[9px] font-normal text-slate-400">(-${formatPHP(cost)} cost)</span>` : ''}</td>
+            <td class="py-3 pr-2 hidden sm:table-cell">
+              <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">OWNER SALE</span>
+            </td>
+            <td class="py-3 text-right whitespace-nowrap">
+              <button onclick="confirmAction('Delete order ${s.id}?', () => deleteSale('${s.id}'))" class="text-[11px] text-rose-400 hover:underline">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function deleteSale(id) {
+      sales = sales.filter(s => s.id !== id);
+      localStorage.setItem(KEYS.sales, JSON.stringify(sales));
+      renderAll();
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('product-search').value || '').toLowerCase();
+      const cat = document.getElementById('category-filter').value;
+      const list = products.filter(p =>
+        (cat === 'ALL' || p.category === cat) &&
+        (p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+      );
+      document.getElementById('products-grid').innerHTML = list.map(p => `
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/5">${p.category}</span>
+              <span class="${p.stock > 0 ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${p.stock > 0 ? `In Stock (${p.stock})` : 'Empty'}</span>
+            </div>
+            <div class="flex items-start gap-2.5">
+              ${getBrandBadge(p.name)}
+              <div class="min-w-0">
+                <p class="text-xs font-bold leading-snug break-words">${p.name}</p>
+                <p class="text-sm font-extrabold text-accent mt-0.5">${formatPHP(p.price)}</p>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-1.5 pt-2.5 border-t border-white/5">
+            <div class="flex items-center gap-1">
+              <button onclick="adjustStock('${p.id}', -1)" class="px-2 py-1 rounded-lg border border-white/10 hover:bg-white/10 text-[11px]">-1</button>
+              <button onclick="adjustStock('${p.id}', 1)" class="px-2 py-1 rounded-lg border border-white/10 hover:bg-white/10 text-[11px]">+1</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="number" min="0" step="1" value="${p.price}" onchange="updatePrice('${p.id}', this.value)"
+                class="w-16 text-[11px] px-2 py-1 rounded-lg bg-black/25 border border-white/10 text-right focus:outline-none focus:ring-1 focus:ring-accent" title="Edit Price (₱)" />
+              <button onclick="confirmAction('Delete this product?', () => deleteProduct('${p.id}'))" class="text-[11px] text-rose-400 hover:underline px-1">✕</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function adjustStock(id, delta) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      p.stock = Math.max(0, Number(p.stock) + delta);
+      localStorage.setItem(KEYS.products, JSON.stringify(products));
+      renderProducts();
+    }
+
+    function updatePrice(id, val) {
+      const p = products.find(x => x.id === id);
+      const num = parseFloat(val);
+      if (!p || Number.isNaN(num) || num < 0) return;
+      p.price = num;
+      localStorage.setItem(KEYS.products, JSON.stringify(products));
+    }
+
+    function deleteProduct(id) {
+      products = products.filter(x => x.id !== id);
+      localStorage.setItem(KEYS.products, JSON.stringify(products));
+      renderAll();
+    }
+
+    // Renewal Calendar
+    const COLOR_MAP = {
+      rose: 'bg-rose-500/20 border-rose-500/40 text-rose-200',
+      amber: 'bg-amber-500/20 border-amber-500/40 text-amber-200',
+      sky: 'bg-sky-500/20 border-sky-500/40 text-sky-200',
+      emerald: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200',
+      violet: 'bg-violet-500/20 border-violet-500/40 text-violet-200',
+    };
+
+    function changeMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+
+    function jumpToToday() {
+      calYear = 2026; calMonth = 11; selectedDateStr = '2026-12-23';
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      document.getElementById('calendar-month-label').textContent = `${months[calMonth]} ${calYear}`;
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div class="h-14 md:h-20 rounded-xl bg-black/15"></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const ds = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const items = renewals.filter(r => r.date === ds);
+        const isSel = ds === selectedDateStr;
+        const isAlert = items.some(r => new Date(r.date + 'T00:00:00') <= new Date('2026-12-26T00:00:00'));
+        const cls = items[0] ? COLOR_MAP[items[0].color] || '' : '';
+        html += `
+          <button onclick="selectedDateStr='${ds}'; renderCalendar();"
+            class="h-14 md:h-20 p-1.5 rounded-xl border text-left flex flex-col justify-between transition ${isSel ? 'border-white bg-white/10' : items.length ? cls : 'border-white/5 hover:bg-white/5'}">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs font-semibold">${day}</span>
+              ${isAlert ? '<span class="w-2 h-2 rounded-full bg-rose-500 notif-dot"></span>' : ''}
+            </div>
+            <div class="space-y-0.5 w-full overflow-hidden">
+              ${items.slice(0, 2).map(it => `<div class="text-[10px] truncate font-medium">${it.buyer}</div>`).join('')}
+            </div>
+          </button>
+        `;
+      }
+      document.getElementById('calendar-grid').innerHTML = html;
+      renderSelectedDay();
+      renderAllRenewals();
+    }
+
+    function renderSelectedDay() {
+      document.getElementById('selected-day-title').textContent = selectedDateStr;
+      const items = renewals.filter(r => r.date === selectedDateStr);
+      const wrap = document.getElementById('selected-day-list');
+      if (!items.length) {
+        wrap.innerHTML = `<p class="text-slate-400">No reminders on this date.</p>`;
+        return;
+      }
+      wrap.innerHTML = items.map(r => `
+        <div class="p-3 rounded-xl border ${COLOR_MAP[r.color] || 'border-white/10'} space-y-1">
+          <div class="flex items-center justify-between font-bold">
+            <span>${r.buyer}</span>
+            <button onclick="renewPlusMonth('${r.id}')" class="px-2 py-0.5 rounded bg-black/40 text-[10px] hover:bg-black/60">+1 Mo</button>
+          </div>
+          <div class="text-[11px] opacity-90">${r.plan}</div>
+          ${r.notes ? `<div class="text-[11px] italic opacity-80">"${r.notes}"</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderAllRenewals() {
+      const sorted = [...renewals].sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById('all-renewals-list').innerHTML = sorted.map(r => `
+        <div onclick="selectedDateStr='${r.date}'; renderCalendar();" class="cursor-pointer p-2.5 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-semibold flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+              <span class="truncate">${r.buyer} · ${r.plan}</span>
+            </div>
+            <div class="text-[10px] text-slate-400">${r.date}</div>
+          </div>
+          <button onclick="event.stopPropagation(); confirmAction('Delete reminder for ${r.buyer}?', () => deleteRenewal('${r.id}'))" class="text-rose-400 text-xs">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function renewPlusMonth(id) {
+      const r = renewals.find(x => x.id === id);
+      if (!r) return;
+      const d = new Date(r.date + 'T00:00:00');
+      d.setMonth(d.getMonth() + 1);
+      r.date = d.toISOString().split('T')[0];
+      r.color = 'emerald';
+      localStorage.setItem(KEYS.renewals, JSON.stringify(renewals));
+      renderAll();
+    }
+
+    function deleteRenewal(id) {
+      renewals = renewals.filter(x => x.id !== id);
+      localStorage.setItem(KEYS.renewals, JSON.stringify(renewals));
+      renderAll();
+    }
+
+    // Modals
+    function openAddSaleModal() {
+      const sel = document.getElementById('sale-product');
+      sel.innerHTML = products.map(p => `<option value="${p.id}">${p.name} — ${formatPHP(p.price)} (${p.stock} left)</option>`).join('');
+      onSaleProductChange();
+      document.getElementById('addSaleModal').classList.remove('hidden');
+      document.getElementById('addSaleModal').classList.add('flex');
+    }
+
+    function closeAddSaleModal() {
+      document.getElementById('addSaleModal').classList.add('hidden');
+      document.getElementById('addSaleModal').classList.remove('flex');
+      document.getElementById('addSaleForm').reset();
+    }
+
+    function onSaleProductChange() {
+      const pid = document.getElementById('sale-product').value;
+      const p = products.find(x => x.id === pid);
+      if (p) document.getElementById('sale-price').value = p.price;
+      updateSaleTotalPreview();
+    }
+
+    function updateSaleTotalPreview() {
+      const qty = parseInt(document.getElementById('sale-qty').value, 10) || 1;
+      const price = parseFloat(document.getElementById('sale-price').value) || 0;
+      const cost = parseFloat(document.getElementById('sale-cost').value) || 0;
+      const totalPaid = qty * price;
+      const netProfit = totalPaid - (qty * cost);
+      document.getElementById('sale-total-preview').textContent = formatPHP(totalPaid);
+      document.getElementById('sale-profit-preview').textContent = formatPHP(netProfit);
+    }
+
+    function handleSaveSale(e) {
+      e.preventDefault();
+      const pid = document.getElementById('sale-product').value;
+      const p = products.find(x => x.id === pid);
+      if (!p) return;
+      const qty = parseInt(document.getElementById('sale-qty').value, 10) || 1;
+      const unitPrice = parseFloat(document.getElementById('sale-price').value) || p.price;
+      const unitCost = parseFloat(document.getElementById('sale-cost').value) || 0;
+      const buyer = document.getElementById('sale-buyer').value.trim();
+      const renDate = document.getElementById('sale-renewal').value;
+      const deduct = document.getElementById('sale-deduct-stock').checked;
+
+      const now = new Date();
+      const orderId = 'AJ-' + Math.floor(100000 + Math.random() * 900000);
+      sales.unshift({
+        id: orderId,
+        date: now.toISOString().split('T')[0],
+        time: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+        product: p.name,
+        qty,
+        paid: qty * unitPrice,
+        cost: qty * unitCost,
+        buyer
+      });
+      localStorage.setItem(KEYS.sales, JSON.stringify(sales));
+
+      if (deduct) {
+        p.stock = Math.max(0, Number(p.stock) - qty);
+        localStorage.setItem(KEYS.products, JSON.stringify(products));
+      }
+      if (buyer && renDate) {
+        renewals.push({ id: 'r-' + Date.now(), buyer, date: renDate, plan: p.name, color: 'amber', notes: `Order ${orderId}` });
+        localStorage.setItem(KEYS.renewals, JSON.stringify(renewals));
+      }
+      closeAddSaleModal();
+      renderAll();
+    }
+
+    function openProductModal() {
+      document.getElementById('productModal').classList.remove('hidden');
+      document.getElementById('productModal').classList.add('flex');
+    }
+    function closeProductModal() {
+      document.getElementById('productModal').classList.add('hidden');
+      document.getElementById('productModal').classList.remove('flex');
+      document.getElementById('productForm').reset();
+    }
+    function handleSaveProduct(e) {
+      e.preventDefault();
+      products.unshift({
+        id: 'p-' + Date.now(),
+        name: document.getElementById('prod-name').value.trim(),
+        category: document.getElementById('prod-category').value,
+        price: parseFloat(document.getElementById('prod-price').value) || 0,
+        stock: parseInt(document.getElementById('prod-stock').value, 10) || 10,
+      });
+      localStorage.setItem(KEYS.products, JSON.stringify(products));
+      closeProductModal();
+      renderAll();
+    }
+
+    function openRenewalModal(dateStr) {
+      document.getElementById('ren-date').value = dateStr || selectedDateStr || '2026-12-23';
+      document.getElementById('renewalModal').classList.remove('hidden');
+      document.getElementById('renewalModal').classList.add('flex');
+    }
+    function closeRenewalModal() {
+      document.getElementById('renewalModal').classList.add('hidden');
+      document.getElementById('renewalModal').classList.remove('flex');
+      document.getElementById('renewalForm').reset();
+    }
+    function handleSaveRenewal(e) {
+      e.preventDefault();
+      renewals.push({
+        id: 'r-' + Date.now(),
+        buyer: document.getElementById('ren-buyer').value.trim(),
+        date: document.getElementById('ren-date').value,
+        plan: document.getElementById('ren-plan').value.trim(),
+        color: document.getElementById('ren-color').value,
+        notes: document.getElementById('ren-notes').value.trim(),
+      });
+      localStorage.setItem(KEYS.renewals, JSON.stringify(renewals));
+      closeRenewalModal();
+      renderAll();
+    }
+
+    function confirmAction(message, onConfirm) {
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+      document.getElementById('confirmModal').classList.add('flex');
+    }
+    function closeConfirmModal(accepted) {
+      document.getElementById('confirmModal').classList.add('hidden');
+      document.getElementById('confirmModal').classList.remove('flex');
+      if (accepted && typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderCharts();
+      renderRecentSales();
+      renderSalesLog();
+      renderProducts();
+      renderCalendar();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedMode = localStorage.getItem(KEYS.mode) || 'dark';
+      if (savedMode === 'light') {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
+        document.getElementById('themeIcon').textContent = '☀️';
+        document.getElementById('themeLabel').textContent = 'Light';
+      }
+      setAccentTheme(localStorage.getItem(KEYS.accent) || 'purple');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
